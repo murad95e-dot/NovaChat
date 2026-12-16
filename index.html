@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NovaChat</title>
+  <style>
+    :root {
+      --bg: #0b141a;
+      --header: #1f2c34;
+      --panel: #111b21;
+      --accent: #00a884;
+      --accent-dark: #005c4b;
+      --incoming: #202c33;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --border: #222d34;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Üst Başlıq */
+    .topbar {
+      background: var(--header);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.3px;
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 50%;
+    }
+
+    .icon-btn:active {
+      background: rgba(255,255,255,0.1);
+    }
+
+    /* Tablar */
+    .tabs {
+      display: flex;
+      background: var(--header);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 12px 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* Siyahılar */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      background: var(--panel);
+    }
+
+    .chat-item {
+      display: flex;
+      align-items: center;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      gap: 12px;
+    }
+
+    .chat-item:active {
+      background: var(--header);
+    }
+
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00a884, #027eb5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 18px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .chat-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .chat-top {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .chat-name {
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    .chat-time {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .chat-last {
+      font-size: 14px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Üzən Düymə */
+    .fab {
+      position: fixed;
+      right: 20px;
+      bottom: 24px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #0b141a;
+      border: none;
+      font-size: 26px;
+      font-weight: bold;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+      cursor: pointer;
+    }
+
+    /* Söhbət Ekranı */
+    .chat-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: none;
+      flex-direction: column;
+      z-index: 10;
+    }
+
+    .chat-screen.open {
+      display: flex;
+    }
+
+    .chat-header {
+      background: var(--header);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .messages {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 0);
+      background-size: 20px 20px;
+    }
+
+    .msg {
+      max-width: 78%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 15px;
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
+
+    .msg.me {
+      align-self: flex-end;
+      background: var(--accent-dark);
+      border-bottom-right-radius: 2px;
+    }
+
+    .msg.them {
+      align-self: flex-start;
+      background: var(--incoming);
+      border-bottom-left-radius: 2px;
+    }
+
+    .msg-time {
+      display: block;
+      text-align: right;
+      font-size: 10px;
+      color: rgba(255,255,255,0.65);
+      margin-top: 4px;
+    }
+
+    .input-bar {
+      background: var(--header);
+      padding: 8px 10px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .input-bar input {
+      flex: 1;
+      background: var(--incoming);
+      border: none;
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 24px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .send-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none;
+      color: #0b141a;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Status Bölməsi */
+    .status-box {
+      padding: 16px;
+    }
+
+    .status-card {
+      background: var(--header);
+      padding: 14px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .status-card h3 {
+      font-size: 15px;
+      margin-bottom: 4px;
+      color: var(--accent);
+    }
+
+    .status-card p {
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    /* Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 20px;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--header);
+      width: 100%;
+      max-width: 340px;
+      padding: 20px;
+      border-radius: 14px;
+    }
+
+    .modal-card h2 {
+      font-size: 18px;
+      margin-bottom: 14px;
+    }
+
+    .modal-card input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      outline: none;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .btn-save {
+      background: var(--accent);
+      color: #0b141a;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <h1>NovaChat</h1>
+    <button class="icon-btn" onclick="openModal()" title="Yeni kontakt">+</button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-chats" onclick="switchTab('chats')">Söhbətlər</div>
+    <div class="tab" id="tab-status" onclick="switchTab('status')">Statuslar</div>
+  </div>
+
+  <div class="content" id="chats-view"></div>
+
+  <div class="content" id="status-view" style="display:none;">
+    <div class="status-box">
+      <div class="status-card">
+        <h3>Mənim Statusum</h3>
+        <p id="my-status-text">NovaChat tətbiqindən istifadə edirəm!</p>
+      </div>
+      <button class="btn btn-save" style="width:100%;" onclick="updateStatus()">Statusu Yenilə</button>
+    </div>
+  </div>
+
+  <button class="fab" onclick="openModal()">+</button>
+
+  <!-- Söhbət Pəncərəsi -->
+  <div class="chat-screen" id="chat-screen">
+    <div class="chat-header">
+      <button class="icon-btn" onclick="closeChat()">&#8592;</button>
+      <div class="avatar" id="active-avatar" style="width:38px;height:38px;font-size:15px;">A</div>
+      <div style="flex:1;">
+        <div id="active-name" style="font-weight:600;font-size:16px;">Ad</div>
+        <div id="active-phone" style="font-size:12px;color:var(--accent);">onlayn</div>
+      </div>
+    </div>
+
+    <div class="messages" id="messages-box"></div>
+
+    <div class="input-bar">
+      <input type="text" id="msg-input" placeholder="Mesaj yazın..." onkeypress="if(event.key==='Enter') sendMessage()" />
+      <button class="send-btn" onclick="sendMessage()">&#10148;</button>
+    </div>
+  </div>
+
+  <!-- Yeni Kontakt Modalı -->
+  <div class="modal" id="contact-modal">
+    <div class="modal-card">
+      <h2>Yeni Kontakt Əlavə Et</h2>
+      <input type="text" id="new-name" placeholder="Ad (məs: Elvin)" />
+      <input type="tel" id="new-phone" placeholder="Nömrə (məs: +994 50 000 00 00)" />
+      <div class="modal-actions">
+        <button class="btn btn-cancel" onclick="closeModal()">Ləğv et</button>
+        <button class="btn btn-save" onclick="addContact()">Əlavə et</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const defaultChats = [
+      {
+        id: 1,
+        name: "Rəşad",
+        phone: "+994 50 123 45 67",
+        messages: [
+          { from: "them", text: "Salam! Yeni tətbiq necə işləyir?", time: "14:20" },
+          { from: "me", text: "Əla işləyir, indi APK-ya çeviririk.", time: "14:21" }
+        ]
+      },
+      {
+        id: 2,
+        name: "Aysel",
+        phone: "+994 55 987 65 43",
+        messages: [
+          { from: "them", text: "Axşam görüşürük?", time: "12:05" }
+        ]
+      }
+    ];
+
+    let chats = JSON.parse(localStorage.getItem("novachat_data")) || defaultChats;
+    let activeChatId = null;
+
+    function saveData() {
+      localStorage.setItem("novachat_data", JSON.stringify(chats));
+    }
+
+    function getTime() {
+      const d = new Date();
+      return d.getHours().toString().padStart(2, '0') + ":" + d.getMinutes().toString().padStart(2, '0');
+    }
+
+    function renderChats() {
+      const box = document.getElementById("chats-view");
+      box.innerHTML = "";
+      chats.forEach(c => {
+        const lastMsg = c.messages[c.messages.length - 1];
+        const div = document.createElement("div");
+        div.className = "chat-item";
+        div.onclick = () => openChat(c.id);
+        div.innerHTML = `
+          <div class="avatar">${c.name.charAt(0).toUpperCase()}</div>
+          <div class="chat-info">
+            <div class="chat-top">
+              <span class="chat-name">${c.name}</span>
+              <span class="chat-time">${lastMsg ? lastMsg.time : ""}</span>
+            </div>
+            <div class="chat-last">${lastMsg ? lastMsg.text : c.phone}</div>
+          </div>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    function openChat(id) {
+      activeChatId = id;
+      const chat = chats.find(c => c.id === id);
+      document.getElementById("active-name").innerText = chat.name;
+      document.getElementById("active-phone").innerText = chat.phone;
+      document.getElementById("active-avatar").innerText = chat.name.charAt(0).toUpperCase();
+      renderMessages();
+      document.getElementById("chat-screen").classList.add("open");
+    }
+
+    function closeChat() {
+      document.getElementById("chat-screen").classList.remove("open");
+      activeChatId = null;
+      renderChats();
+    }
+
+    function renderMessages() {
+      const chat = chats.find(c => c.id === activeChatId);
+      const box = document.getElementById("messages-box");
+      box.innerHTML = "";
+      chat.messages.forEach(m => {
+        const div = document.createElement("div");
+        div.className = "msg " + m.from;
+        div.innerHTML = `${m.text}<span class="msg-time">${m.time}</span>`;
+        box.appendChild(div);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendMessage() {
+      const input = document.getElementById("msg-input");
+      const text = input.value.trim();
+      if (!text || !activeChatId) return;
+
+      const chat = chats.find(c => c.id === activeChatId);
+      chat.messages.push({ from: "me", text, time: getTime() });
+      input.value = "";
+      saveData();
+      renderMessages();
+
+      setTimeout(() => {
+        chat.messages.push({ from: "them", text: "Mesajın çatdı: \"" + text + "\"", time: getTime() });
+        saveData();
+        if (activeChatId === chat.id) renderMessages();
+      }, 900);
+    }
+
+    function switchTab(tab) {
+      document.getElementById("tab-chats").classList.toggle("active", tab === "chats");
+      document.getElementById("tab-status").classList.toggle("active", tab === "status");
+      document.getElementById("chats-view").style.display = tab === "chats" ? "block" : "none";
+      document.getElementById("status-view").style.display = tab === "status" ? "block" : "none";
+    }
+
+    function openModal() {
+      document.getElementById("contact-modal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("contact-modal").classList.remove("open");
+    }
+
+    function addContact() {
+      const name = document.getElementById("new-name").value.trim();
+      const phone = document.getElementById("new-phone").value.trim();
+      if (!name) return;
+
+      chats.unshift({
+        id: Date.now(),
+        name,
+        phone: phone || "Mobil nömrə",
+        messages: []
+      });
+      saveData();
+      renderChats();
+      document.getElementById("new-name").value = "";
+      document.getElementById("new-phone").value = "";
+      closeModal();
+    }
+
+    function updateStatus() {
+      const text = prompt("Yeni status mətnini yazın:");
+      if (text && text.trim()) {
+        document.getElementById("my-status-text").innerText = text.trim();
+        localStorage.setItem("novachat_status", text.trim());
+      }
+    }
+
+    const savedStatus = localStorage.getItem("novachat_status");
+    if (savedStatus) document.getElementById("my-status-text").innerText = savedStatus;
+
+    renderChats();
+  </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NovaChat</title>
+  <style>
+    :root {
+      --bg: #0b141a;
+      --header: #1f2c34;
+      --panel: #111b21;
+      --accent: #00a884;
+      --accent-dark: #005c4b;
+      --incoming: #202c33;
+      --danger: #ea4335;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --border: #222d34;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Gmail Giriş / Qeydiyyat */
+    .auth-screen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(160deg, #111b21 0%, #0b141a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+    }
+
+    .auth-screen.hidden {
+      display: none;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--header);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .auth-badge {
+      display: inline-block;
+      background: rgba(0, 168, 132, 0.15);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .auth-card h1 {
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+
+    .auth-card p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .auth-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 15px;
+      margin-bottom: 14px;
+      outline: none;
+    }
+
+    .auth-input:focus {
+      border-color: var(--accent);
+    }
+
+    .auth-error {
+      color: #ff7b72;
+      font-size: 12px;
+      margin-bottom: 12px;
+      min-height: 16px;
+    }
+
+    .gmail-btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #0b141a;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Üst Başlıq */
+    .topbar {
+      background: var(--header);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-wrap h1 {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .brand-wrap span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      max-width: 210px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 19px;
+      cursor: pointer;
+      padding: 7px 9px;
+      border-radius: 50%;
+    }
+
+    .icon-btn:active {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Tablar */
+    .tabs {
+      display: flex;
+      background: var(--header);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 12px 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* Siyahılar */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      background: var(--panel);
+      padding-bottom: 86px;
+    }
+
+    .chat-item {
+      display: flex;
+      align-items: center;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      gap: 12px;
+    }
+
+    .chat-item:active {
+      background: var(--header);
+    }
+
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00a884, #027eb5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 17px;
+      color: #fff;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .chat-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .chat-top {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+
+    .chat-name {
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .chat-time {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .chat-last {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .fab {
+      position: fixed;
+      right: 20px;
+      bottom: 22px;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #0b141a;
+      border: none;
+      font-size: 26px;
+      font-weight: bold;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+      z-index: 8;
+    }
+
+    /* Söhbət Ekranı */
+    .chat-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: none;
+      flex-direction: column;
+      z-index: 20;
+    }
+
+    .chat-screen.open {
+      display: flex;
+    }
+
+    .chat-header {
+      background: var(--header);
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .call-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .messages {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+      background-size: 20px 20px;
+    }
+
+    .msg {
+      max-width: 80%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
+
+    .msg.me {
+      align-self: flex-end;
+      background: var(--accent-dark);
+      border-bottom-right-radius: 2px;
+    }
+
+    .msg.them {
+      align-self: flex-start;
+      background: var(--incoming);
+      border-bottom-left-radius: 2px;
+    }
+
+    .msg-img {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 8px;
+      display: block;
+      margin-bottom: 4px;
+      cursor: pointer;
+    }
+
+    .msg-video {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 8px;
+      display: block;
+      margin-bottom: 4px;
+      background: #000;
+    }
+
+    .msg-doc {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 9px 10px;
+      border-radius: 8px;
+      margin-bottom: 4px;
+    }
+
+    .msg-doc-icon {
+      font-size: 22px;
+    }
+
+    .msg-doc-meta {
+      min-width: 0;
+    }
+
+    .msg-doc-name {
+      font-weight: 600;
+      font-size: 13px;
+      word-break: break-all;
+    }
+
+    .msg-doc-size {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .msg-loc {
+      background: rgba(0, 0, 0, 0.22);
+      padding: 9px 10px;
+      border-radius: 8px;
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+
+    .msg-time {
+      display: block;
+      text-align: right;
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.65);
+      margin-top: 4px;
+    }
+
+    /* Əlavə Menyu (Şəkil, Video, Sənəd, Məkan) */
+    .attach-menu {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: 66px;
+      background: var(--header);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      z-index: 25;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .attach-menu.open {
+      display: grid;
+    }
+
+    .attach-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 6px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .attach-item span.emo {
+      font-size: 22px;
+    }
+
+    .input-bar {
+      background: var(--header);
+      padding: 8px 10px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .attach-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--incoming);
+      border: none;
+      color: var(--text);
+      font-size: 22px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .input-bar input {
+      flex: 1;
+      background: var(--incoming);
+      border: none;
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 24px;
+      font-size: 15px;
+      outline: none;
+      min-width: 0;
+    }
+
+    .send-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none;
+      color: #0b141a;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Zəng Ekranı */
+    .call-screen {
+      position: fixed;
+      inset: 0;
+      background: #091014;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 32px 20px 40px;
+      z-index: 45;
+    }
+
+    .call-screen.open {
+      display: flex;
+    }
+
+    .video-preview-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      height: 290px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #142027;
+      border: 1px solid var(--border);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .video-preview-wrap.active {
+      display: flex;
+    }
+
+    video#local-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      border-radius: 12px;
+    }
+
+    .video-fallback {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .perm-retry-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: #0b141a;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .call-info {
+      text-align: center;
+    }
+
+    .call-avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00a884, #027eb5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: 700;
+      margin: 0 auto 12px;
+    }
+
+    .call-name {
+      font-size: 21px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .call-status {
+      font-size: 14px;
+      color: var(--accent);
+    }
+
+    .call-controls {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .ctrl-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: none;
+      background: var(--header);
+      color: var(--text);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .ctrl-btn.muted {
+      background: #3b2626;
+      color: #ff8b8b;
+    }
+
+    .hangup-btn {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      border: none;
+      background: var(--danger);
+      color: #fff;
+      font-size: 24px;
+      cursor: pointer;
+    }
+
+    /* Status & Parametrlər */
+    .box-pad {
+      padding: 16px;
+    }
+
+    .card {
+      background: var(--header);
+      border: 1px solid var(--border);
+      padding: 14px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card h3 {
+      font-size: 15px;
+      margin-bottom: 10px;
+      color: var(--accent);
+    }
+
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .profile-avatar-lg {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00a884, #027eb5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 700;
+      color: #fff;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .profile-avatar-lg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .mini-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: none;
+      background: var(--incoming);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-right: 6px;
+    }
+
+    .set-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 14px;
+      margin-bottom: 10px;
+      outline: none;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+
+    .setting-row small {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Modallar */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 35;
+      padding: 20px;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--header);
+      width: 100%;
+      max-width: 340px;
+      padding: 20px;
+      border-radius: 14px;
+    }
+
+    .modal-card h2 {
+      font-size: 18px;
+      margin-bottom: 14px;
+    }
+
+    .modal-card input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      outline: none;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .btn-save {
+      background: var(--accent);
+      color: #0b141a;
+    }
+
+    .btn-danger {
+      background: rgba(234, 67, 53, 0.18);
+      color: #ff8b8b;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    /* Şəkil Baxış Modalı */
+    .viewer-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 55;
+      padding: 16px;
+    }
+
+    .viewer-modal.open {
+      display: flex;
+    }
+
+    .viewer-modal img {
+      max-width: 100%;
+      max-height: 78vh;
+      border-radius: 10px;
+    }
+
+    .viewer-close {
+      margin-top: 16px;
+      padding: 10px 22px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #0b141a;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Gizli Fayl Seçicilər -->
+  <input type="file" id="file-avatar" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
+  <input type="file" id="file-image" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'image')" />
+  <input type="file" id="file-video" accept="video/*" style="display:none;" onchange="handleMediaUpload(event, 'video')" />
+  <input type="file" id="file-doc" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.rar,.csv" style="display:none;" onchange="handleMediaUpload(event, 'doc')" />
+
+  <!-- Gmail Qeydiyyat / Giriş -->
+  <div class="auth-screen" id="auth-screen">
+    <div class="auth-card">
+      <div class="auth-badge">Tətbiqdaxili Giriş</div>
+      <h1>NovaChat</h1>
+      <p>Profilini yaratmaq, yazışmaq, şəkil/video/sənəd/məkan göndərmək və zəng etmək üçün Gmail ilə daxil ol.</p>
+
+      <label class="field-label" for="auth-name">Ad və Soyad</label>
+      <input class="auth-input" type="text" id="auth-name" placeholder="Məs: Orxan Əliyev" />
+
+      <label class="field-label" for="auth-gmail">Gmail ünvanı</label>
+      <input class="auth-input" type="email" id="auth-gmail" placeholder="adiniz@gmail.com" />
+
+      <div class="auth-error" id="auth-error"></div>
+      <button class="gmail-btn" onclick="loginWithGmail()">Gmail ilə Daxil Ol</button>
+    </div>
+  </div>
+
+  <!-- Üst Başlıq -->
+  <div class="topbar">
+    <div class="brand-wrap">
+      <h1>NovaChat</h1>
+      <span id="user-gmail-label">Gmail hesabı</span>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" onclick="openModal()" title="Yeni kontakt">+</button>
+      <button class="icon-btn" onclick="logoutGmail()" title="Çıxış">&#10162;</button>
+    </div>
+  </div>
+
+  <!-- 3 Tab: Söhbətlər, Statuslar, Parametrlər -->
+  <div class="tabs">
+    <div class="tab active" id="tab-chats" onclick="switchTab('chats')">Söhbətlər</div>
+    <div class="tab" id="tab-status" onclick="switchTab('status')">Statuslar</div>
+    <div class="tab" id="tab-settings" onclick="switchTab('settings')">Parametrlər</div>
+  </div>
+
+  <!-- Söhbətlər -->
+  <div class="content" id="chats-view"></div>
+
+  <!-- Statuslar -->
+  <div class="content" id="status-view" style="display:none;">
+    <div class="box-pad">
+      <div class="card">
+        <h3>Mənim Statusum</h3>
+        <p id="my-status-text" style="font-size:14px;">NovaChat tətbiqindən istifadə edirəm!</p>
+      </div>
+      <button class="btn btn-save" style="width:100%;" onclick="openStatusModal()">Statusu Yenilə</button>
+    </div>
+  </div>
+
+  <!-- Parametrlər və Profil -->
+  <div class="content" id="settings-view" style="display:none;">
+    <div class="box-pad">
+      <div class="card">
+        <h3>Profil</h3>
+        <div class="profile-header">
+          <div class="profile-avatar-lg" id="settings-avatar">N</div>
+          <div>
+            <button class="mini-btn" onclick="document.getElementById('file-avatar').click()">Şəkil Seç</button>
+            <button class="mini-btn" onclick="removeAvatar()">Sil</button>
+          </div>
+        </div>
+
+        <label class="field-label" for="prof-name">Ad və Soyad</label>
+        <input class="set-input" type="text" id="prof-name" placeholder="Adınız" />
+
+        <label class="field-label" for="prof-gmail">Gmail ünvanı</label>
+        <input class="set-input" type="email" id="prof-gmail" placeholder="adiniz@gmail.com" />
+
+        <label class="field-label" for="prof-bio">Haqqında (Bio)</label>
+        <input class="set-input" type="text" id="prof-bio" placeholder="Məs: Onlaynəm" />
+
+        <button class="btn btn-save" style="width:100%;" onclick="saveProfile()">Profili Yadda Saxla</button>
+      </div>
+
+      <div class="card">
+        <h3>Zəng və Bildiriş Parametrləri</h3>
+        <div class="setting-row">
+          <div>
+            <strong>Görüntülü zəngdə kameranı avtomatik aç</strong>
+            <small>Video zəng başlayanda 
